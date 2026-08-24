@@ -1449,4 +1449,67 @@ describe('FunctionParser', () => {
       cleanup();
     });
   });
+
+  describe('wrapped function initializers', () => {
+    it('should parse class properties whose function is wrapped in a cast, satisfies or parentheses', () => {
+      const { project, sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export class Translator {
+          plain = (key: string): string => key;
+
+          cast = ((key: string) => key) as Formatter;
+
+          satisfied = ((key: string) => key) satisfies Formatter;
+
+          parenthesized = ((key: string) => key);
+
+          nested = (((key: string) => key) as Formatter);
+        }
+      `);
+
+      const parser = new FunctionParser(project, process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const functions = parser.parseFunctions(sourceFile, 'parser-tests', pkgPath);
+
+      expect(functions['Translator.plain']).toBeDefined();
+      expect(functions['Translator.cast']).toBeDefined();
+      expect(functions['Translator.satisfied']).toBeDefined();
+      expect(functions['Translator.parenthesized']).toBeDefined();
+      expect(functions['Translator.nested']).toBeDefined();
+
+      expect(functions['Translator.cast']?.IsMethod).toBe(true);
+      expect(functions['Translator.cast']?.Receiver?.Type.Name).toBe('Translator');
+
+      cleanup();
+    });
+
+    it('should parse variables whose function is wrapped in a cast', () => {
+      const { project, sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export const castVar = ((key: string) => key) as Formatter;
+
+        export const plainVar = (key: string): string => key;
+
+        export const notAFunction = (42 as number);
+      `);
+
+      const parser = new FunctionParser(project, process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const functions = parser.parseFunctions(sourceFile, 'parser-tests', pkgPath);
+
+      expect(functions['castVar']).toBeDefined();
+      expect(functions['plainVar']).toBeDefined();
+      expect(functions['notAFunction']).toBeUndefined();
+
+      cleanup();
+    });
+  });
 });

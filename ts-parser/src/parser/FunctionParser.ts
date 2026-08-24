@@ -25,6 +25,7 @@ import { assignSymbolName, SymbolResolver } from '../utils/symbol-resolver';
 import { PathUtils } from '../utils/path-utils';
 import { TypeUtils } from '../utils/type-utils';
 import { DependencyUtils } from '../utils/dependency-utils';
+import { unwrapFunctionInitializer } from '../utils/node-utils';
 
 export class FunctionParser {
   private project: Project;
@@ -127,8 +128,8 @@ export class FunctionParser {
       // Parse properties with function initializers (arrow functions or function expressions)
       const properties = cls.getProperties();
       for (const prop of properties) {
-        const initializer = prop.getInitializer();
-        if (initializer && (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer))) {
+        const initializer = unwrapFunctionInitializer(prop.getInitializer());
+        if (initializer) {
           try {
             const propObj = this.parsePropertyFunction(prop, initializer, moduleName, packagePath, sourceFile, className);
             functions[propObj.Name] = propObj;
@@ -143,8 +144,8 @@ export class FunctionParser {
     // Parse arrow functions assigned to variables
     const variableDeclarations = sourceFile.getVariableDeclarations();
     for (const varDecl of variableDeclarations) {
-      const initializer = varDecl.getInitializer();
-      if (initializer && (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer))) {
+      const initializer = unwrapFunctionInitializer(varDecl.getInitializer());
+      if (initializer) {
         const sym = varDecl.getSymbol()
         let funcName = ""
         if (sym) {

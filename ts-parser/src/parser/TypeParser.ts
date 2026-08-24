@@ -15,6 +15,7 @@ import { assignSymbolName, SymbolResolver } from '../utils/symbol-resolver';
 import { PathUtils } from '../utils/path-utils';
 import { TypeUtils } from '../utils/type-utils';
 import { DependencyUtils } from '../utils/dependency-utils';
+import { unwrapFunctionInitializer } from '../utils/node-utils';
 
 export class TypeParser {
   private symbolResolver: SymbolResolver;
@@ -190,8 +191,8 @@ export class TypeParser {
     for (const prop of properties) {
       const initializer = prop.getInitializer();
       if (initializer) {
-        // Check if initializer is an arrow function or function expression
-        if (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer)) {
+        // Check if initializer resolves to an arrow function or function expression
+        if (unwrapFunctionInitializer(initializer)) {
           const symbol = prop.getSymbol();
           if (symbol) {
             const propName = assignSymbolName(symbol);
@@ -231,7 +232,7 @@ export class TypeParser {
     const propertyTypes: Dependency[] = [];
     for (const prop of properties) {
       const initializer = prop.getInitializer();
-      const isFunctionProp = initializer && (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer));
+      const isFunctionProp = !!unwrapFunctionInitializer(initializer);
 
       if (!isFunctionProp) {
         const typeNode = prop.getTypeNode();
@@ -647,8 +648,8 @@ export class TypeParser {
     for (const prop of properties) {
       const initializer = prop.getInitializer();
       if (initializer) {
-        // Check if initializer is an arrow function or function expression
-        if (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer)) {
+        // Check if initializer resolves to an arrow function or function expression
+        if (unwrapFunctionInitializer(initializer)) {
           const symbol = prop.getSymbol();
           if (symbol) {
             const propName = assignSymbolName(symbol);
@@ -686,7 +687,7 @@ export class TypeParser {
     const propertyTypes: Dependency[] = [];
     for (const prop of properties) {
       const initializer = prop.getInitializer();
-      const isFunctionProp = initializer && (Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer));
+      const isFunctionProp = !!unwrapFunctionInitializer(initializer);
 
       if (!isFunctionProp) {
         const typeNode = prop.getTypeNode();
