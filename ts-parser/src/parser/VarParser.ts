@@ -12,6 +12,7 @@ import {
 import { Var as UniVar, Dependency } from '../types/uniast';
 import { assignSymbolName, SymbolResolver } from '../utils/symbol-resolver';
 import { PathUtils } from '../utils/path-utils';
+import { unwrapFunctionInitializer } from '../utils/node-utils';
 
 export class VarParser {
   private symbolResolver: SymbolResolver;
@@ -36,12 +37,8 @@ export class VarParser {
       }
 
       // Skip if this variable declares a function (arrow function or function expression)
-      const initializer = varDecl.getInitializer();
-      if (initializer) {
-        if (initializer.getKind() === SyntaxKind.ArrowFunction ||
-          initializer.getKind() === SyntaxKind.FunctionExpression) {
-          continue;
-        }
+      if (unwrapFunctionInitializer(varDecl.getInitializer())) {
+        continue;
       }
       try {
         const varObjs = this.parseVariableDestructuring(varDecl, moduleName, packagePath, sourceFile);
@@ -69,12 +66,8 @@ export class VarParser {
         }
 
         // Skip if this property declares a function (arrow function or function expression)
-        const initializer = prop.getInitializer();
-        if (initializer) {
-          if (initializer.getKind() === SyntaxKind.ArrowFunction ||
-            initializer.getKind() === SyntaxKind.FunctionExpression) {
-            continue;
-          }
+        if (unwrapFunctionInitializer(prop.getInitializer())) {
+          continue;
         }
         try {
           const varObjs = this.parsePropertyDestructuring(prop, moduleName, packagePath, sourceFile);

@@ -1311,4 +1311,38 @@ describe('TypeParser', () => {
       cleanup();
     });
   });
+
+  describe('wrapped function initializers', () => {
+    it('should record class properties whose function is wrapped in a cast or satisfies as methods', () => {
+      const { sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export class Translator {
+          plain = (key: string): string => key;
+
+          cast = ((key: string) => key) as Formatter;
+
+          satisfied = ((key: string) => key) satisfies Formatter;
+
+          label: string = 'translator';
+        }
+      `);
+
+      const parser = new TypeParser(process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const types = parser.parseTypes(sourceFile, 'parser-tests', pkgPath);
+
+      const methods = expectToBeDefined(types['Translator'].Methods);
+
+      expect(Object.keys(methods).find(k => k.endsWith('.plain'))).toBeDefined();
+      expect(Object.keys(methods).find(k => k.endsWith('.cast'))).toBeDefined();
+      expect(Object.keys(methods).find(k => k.endsWith('.satisfied'))).toBeDefined();
+      expect(Object.keys(methods).find(k => k.endsWith('.label'))).toBeUndefined();
+
+      cleanup();
+    });
+  });
 });
