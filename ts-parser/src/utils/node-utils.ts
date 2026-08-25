@@ -2,7 +2,8 @@ import { ArrowFunction, FunctionExpression, Node } from 'ts-morph';
 
 /**
  * Resolve the function an initializer ultimately holds, looking through the wrappers TypeScript
- * permits around it: `as` casts, `satisfies`, angle-bracket assertions and redundant parentheses.
+ * permits around it: `as` casts, `satisfies`, angle-bracket assertions, non-null assertions and
+ * redundant parentheses.
  *
  * Testing the initializer node directly with `Node.isArrowFunction` only matches a bare arrow, so a
  * member written as `t = ((key: string) => key) as SomeSignature` parses to an `AsExpression` and is
@@ -22,6 +23,7 @@ export function unwrapFunctionInitializer(
       Node.isAsExpression(current) ||
       Node.isSatisfiesExpression(current) ||
       Node.isTypeAssertion(current) ||
+      Node.isNonNullExpression(current) ||
       Node.isParenthesizedExpression(current)
     ) {
       current = current.getExpression();

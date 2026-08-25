@@ -483,4 +483,37 @@ describe('VarParser', () => {
       cleanup();
     });
   });
+
+  describe('wrapped function initializers', () => {
+    it('should not emit variables whose function is wrapped in a cast, satisfies or parentheses', () => {
+      const { project, sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export const plainVar = (key: string): string => key;
+
+        export const castVar = ((key: string) => key) as Formatter;
+
+        export const satisfiedVar = ((key: string) => key) satisfies Formatter;
+
+        export const parenthesizedVar = ((key: string) => key);
+
+        export const notAFunction = (42 as number);
+      `);
+
+      const parser = new VarParser(project, process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const vars = parser.parseVars(sourceFile, 'parser-tests', pkgPath);
+
+      expect(vars['plainVar']).toBeUndefined();
+      expect(vars['castVar']).toBeUndefined();
+      expect(vars['satisfiedVar']).toBeUndefined();
+      expect(vars['parenthesizedVar']).toBeUndefined();
+      expect(vars['notAFunction']).toBeDefined();
+
+      cleanup();
+    });
+  });
 });

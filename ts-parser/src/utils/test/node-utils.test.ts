@@ -36,6 +36,10 @@ describe('unwrapFunctionInitializer', () => {
     expect(unwrapFunctionInitializer(initializer)).toBeDefined();
   });
 
+  it('resolves through a non-null assertion', () => {
+    expect(unwrapFunctionInitializer(initializerOf('member = ((k: string) => k)!'))).toBeDefined();
+  });
+
   it('returns undefined for a non-function initializer', () => {
     expect(unwrapFunctionInitializer(initializerOf('member = 42'))).toBeUndefined();
   });

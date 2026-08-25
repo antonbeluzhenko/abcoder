@@ -1511,5 +1511,48 @@ describe('FunctionParser', () => {
 
       cleanup();
     });
+
+    it('should parse a default export whose function is wrapped in a cast', () => {
+      const { project, sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export default ((key: string) => key) as Formatter;
+      `);
+
+      const parser = new FunctionParser(project, process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const functions = parser.parseFunctions(sourceFile, 'parser-tests', pkgPath);
+
+      expect(Object.keys(functions)).toHaveLength(1);
+      expect(Object.values(functions)[0].Exported).toBe(true);
+
+      cleanup();
+    });
+
+    it('should keep the declared type of a wrapped function property as a dependency', () => {
+      const { project, sourceFile, cleanup } = createTestProject(`
+        export type Formatter = (key: string) => string;
+
+        export class Translator {
+          cast: Formatter = ((key: string) => key) as Formatter;
+        }
+      `);
+
+      const parser = new FunctionParser(project, process.cwd());
+      let pkgPathAbsFile: string = sourceFile.getFilePath();
+      pkgPathAbsFile = pkgPathAbsFile.split('/').slice(0, -1).join('/');
+      const pkgPath = path.relative(process.cwd(), pkgPathAbsFile);
+
+      const functions = parser.parseFunctions(sourceFile, 'parser-tests', pkgPath);
+
+      const cast = expectToBeDefined(functions['Translator.cast']);
+      const typeNames = expectToBeDefined(cast.Types).map(t => t.Name);
+      expect(typeNames).toContain('Formatter');
+
+      cleanup();
+    });
   });
 });

@@ -168,10 +168,10 @@ export class FunctionParser {
     if (defaultExport !== undefined) {
       const decl = defaultExport.getDeclarations()[0]
       if(Node.isExportAssignment(decl)) {
-        const expr = decl.getExpression()
+        const funcExpr = unwrapFunctionInitializer(decl.getExpression())
         const funcName = assignSymbolName(defaultExport)
-        if(Node.isArrowFunction(expr)) {
-          const funcObj = this.parseArrowFunction(expr, funcName, moduleName, packagePath, sourceFile, decl);
+        if(funcExpr) {
+          const funcObj = this.parseArrowFunction(funcExpr, funcName, moduleName, packagePath, sourceFile, decl);
           functions[funcObj.Name] = funcObj;
         }
       }
@@ -722,8 +722,9 @@ export class FunctionParser {
     const functionCalls = this.extractFunctionCalls(funcExpr, moduleName, packagePath, sourceFile);
     const methodCalls = this.extractMethodCalls(funcExpr, moduleName, packagePath, sourceFile);
 
-    // Extract type references and global variables
-    const types = this.extractTypeReferences(funcExpr, moduleName, packagePath, sourceFile);
+    // The property's own annotation is included because TypeParser leaves it out of the class's
+    // SubStruct, on the grounds that a function property is already represented as a method.
+    const types = this.extractTypeReferences(funcExpr, moduleName, packagePath, sourceFile, this.annotationTypeReferences(prop));
     const globalVars = this.extractGlobalVarReferences(funcExpr, moduleName, packagePath, sourceFile);
 
     return {
@@ -1098,11 +1099,19 @@ export class FunctionParser {
   }
 
 
+  private annotationTypeReferences(prop: PropertyDeclaration): TypeNode[] {
+    const annotation = prop.getTypeNode();
+    if (!annotation) return [];
+
+    return [annotation, ...annotation.getDescendantsOfKind(SyntaxKind.TypeReference)].filter(Node.isTypeReference);
+  }
+
   private extractTypeReferences(
     node: FunctionDeclaration | MethodDeclaration | ConstructorDeclaration | ArrowFunction | FunctionExpression | MethodSignature | GetAccessorDeclaration | SetAccessorDeclaration,
     moduleName: string,
     packagePath: string,
-    _sourceFile: SourceFile
+    _sourceFile: SourceFile,
+    extraTypeNodes: TypeNode[] = []
   ): Dependency[] {
     const types: Dependency[] = [];
     const visited = new Set<string>();
@@ -1125,6 +1134,8 @@ export class FunctionParser {
 
     const returnTypeNode = node.getReturnTypeNode();
     if (returnTypeNode) typeNodes.push(returnTypeNode);
+
+    typeNodes.push(...extraTypeNodes);
 
     for (const typeParam of node.getTypeParameters()) {
       const constraint = typeParam.getConstraint();
